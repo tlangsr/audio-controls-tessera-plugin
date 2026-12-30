@@ -1,0 +1,58 @@
+# Radio stations on the left, speakers on the right: pick one station and any number of speakers, and play.
+# No words here: every name, label and hint is a key into translations/<language>.json, part "app".
+id: audio_controls
+version: 0.1.0
+# 0.36 for ui::pager, 0.31 for wish() on a tile, 0.15 for options of kind entity.
+api: "0.36"
+icon: radio
+maintainer: tlangsr
+license: MIT
+stage: beta
+topics: [media]
+requires:
+  esphome: 2026.6.2
+  psram: true
+# Two lists side by side need a glass of 7 inches or more.
+boards: [jc1060p470, jc1060p470v2, waveshare7, waveshare7b, sunton8048s070, reterminald1001, jc8012p4a1, jc8012p4a1v2,
+         jc8012p4a1v3, crowpanel101]
+flash_kb: 14
+
+permissions:
+  # The station search in the editor.
+  network: [de1.api.radio-browser.info]
+  home_assistant_actions: [media_player.play_media, media_player.media_stop, media_player.join, media_player.unjoin,
+                           media_player.volume_set]
+  # Reads the radio stations saved in Music Assistant.
+  ha_commands: ["call_service:media_player.browse_media"]
+attributes: [cloud, ai-developed]
+privacy: https://www.radio-browser.info/
+
+tiles:
+  - id: rooms
+    name: tile_name
+    icon: radio
+    sizes: { min: 3x3, max: 9x9, full: true }
+    memory: 12000
+    example: tile_example
+    options:
+      - { id: stations, kind: choice, multiple: 12, options_from: station_search, search: true, label: stations,
+          hint: stations_hint }
+      - { id: s1, kind: entity, domains: [media_player], attributes: [volume_level, group_members, active_queue], label: s1, hint: s1_hint }
+      - { id: s2, kind: entity, domains: [media_player], attributes: [volume_level, group_members, active_queue], label: s2 }
+      - { id: s3, kind: entity, domains: [media_player], attributes: [volume_level, group_members, active_queue], label: s3 }
+      - { id: s4, kind: entity, domains: [media_player], attributes: [volume_level, group_members, active_queue], label: s4 }
+      - { id: s5, kind: entity, domains: [media_player], attributes: [volume_level, group_members, active_queue], label: s5 }
+      - { id: s6, kind: entity, domains: [media_player], attributes: [volume_level, group_members, active_queue], label: s6 }
+      - { id: s7, kind: entity, domains: [media_player], attributes: [volume_level, group_members, active_queue], label: s7 }
+      - { id: s8, kind: entity, domains: [media_player], attributes: [volume_level, group_members, active_queue], label: s8 }
+      - { id: together, kind: toggle, default: true, label: together, hint: together_hint }
+      - { id: library, kind: toggle, default: true, label: library, hint: library_hint }
+
+fetch:
+  - id: station_search
+    url: https://de1.api.radio-browser.info/json/stations/search?name={search}&limit=25&hidebroken=true&order=votes&reverse=true
+    every: 1d
+    map:
+      items: "$[*]"
+      value: stationuuid
+      label: name

@@ -1,1 +1,39 @@
-# audio-controls-tessera-plugin
+# Audio Controls
+
+Radio on the left, speakers on the right. Pick a station, pick one, several or all speakers, and press play. For Tessera
+screens of 7 inches and more, with Home Assistant's Music Assistant integration.
+
+## Set up
+
+1. In Home Assistant you need the integrations **Music Assistant** (with your speakers in it) and **Radio Browser**.
+2. In Tessera, go to **Plugins**, **Add with a link**, paste the address of this repository, tick your screen and apply.
+   The screen builds once.
+3. In **Layout**, place the **Audio Controls** tile, best over a whole page (at least 3x3).
+4. Under **Stations**, type part of a name and pick from the list, up to 12. Radio stations saved in your Music
+   Assistant library show under them by themselves.
+5. Under **Speaker 1** to **Speaker 8**, choose your speakers. A speaker can be in the list more than once: choose the one
+   Music Assistant made.
+
+## On the screen
+
+| Part | What it does |
+|---|---|
+| A station | Picks it. Nothing changes yet. |
+| **All speakers** | Picks every Sonos that is online and nothing else, and plays the picked station there at once. Again: picks none (the music plays on). In a home without Sonos it means every speaker. |
+| A speaker | Adds it or takes it off. |
+| **Play on ...** | Plays the station on the picked speakers. |
+| − and + | The volume of every picked speaker, 5 % at a time. |
+| Stop | Stops the picked speakers. One that plays along with speakers you did not pick leaves their group. |
+
+## Good to know
+
+- With **Play in sync** on, the picked speakers are grouped so they play as one. Speakers of different systems cannot
+  always join: one still silent after ten seconds gets the station by itself and may run a moment behind.
+- The station's name under a speaker is the one this screen started. When something else is started straight after it from
+  another app, the old name can stay until the speaker stops.
+- Home Assistant's answer with the saved stations has a size limit: about the first ten show.
+
+## Privacy
+
+What you type in the station search goes to the public [Radio Browser](https://www.radio-browser.info) directory
+(`de1.api.radio-browser.info`), from the Tessera app. Everything else goes through your own Home Assistant.
