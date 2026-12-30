@@ -3,16 +3,23 @@
 Radio on the left, speakers on the right. Pick a station, pick one, several or all speakers, and press play. For Tessera
 screens of 7 inches and more, with Home Assistant's Music Assistant integration.
 
+> **Your speakers must be in Music Assistant.** Only speakers that Music Assistant knows can be selected in this plugin.
+> If one is missing from the list, add it in Music Assistant first (**Settings**, then **Providers**; for Sonos, the Sonos
+> provider), and check that it shows in Home Assistant under the **Music Assistant** integration.
+> The editor's button to show all entities also lists speakers of other integrations: do not pick those, they cannot play
+> in sync.
+
 ## Set up
 
-1. In Home Assistant you need the integrations **Music Assistant** (with your speakers in it) and **Radio Browser**.
+1. In Home Assistant you need the integrations **Music Assistant** (with every speaker you want to use in it) and **Radio Browser**.
 2. In Tessera, go to **Plugins**, **Add with a link**, paste the address of this repository, tick your screen and apply.
    The screen builds once.
 3. In **Layout**, place the **Audio Controls** tile, best over a whole page (at least 3x3).
 4. Under **Stations**, type part of a name and pick from the list, up to 12. Radio stations saved in your Music
    Assistant library show under them by themselves.
-5. Under **Speaker 1** to **Speaker 8**, choose your speakers. The list shows Music Assistant's players. Televisions it
-   knows are among them, and so are the media players of your Tessera screens, whose ids look the same.
+5. Under **Speaker 1** to **Speaker 8**, choose your speakers. The list shows only Music Assistant's players: a speaker
+   that is not in Music Assistant is not there to select. Televisions it knows are among them, and so are the media
+   players of your Tessera screens, whose ids look the same.
 
 ## On the screen
 

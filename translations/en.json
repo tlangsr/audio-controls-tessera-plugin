@@ -30,7 +30,7 @@
     "tile_example": "Stations · Speakers · Play on 2 speakers",
     "stations": "Stations",
     "stations_hint": "Type part of a name and pick the station from the Radio Browser's list. Played through Home Assistant's Radio Browser integration.",
-    "s1_hint": "Add the speakers this tile may use, such as each Sonos you have. All speakers plays on every one you add. The list shows Music Assistant's own speakers, as only those play in sync.",
+    "s1_hint": "A speaker must be in Music Assistant to be selected here. Missing one? Add it in Music Assistant first. All speakers plays on every speaker you add.",
     "together": "Play in sync",
     "together_hint": "Groups the chosen speakers so they play as one. Choose the Music Assistant version of every speaker: others cannot join.",
     "library": "Stations saved in Music Assistant",

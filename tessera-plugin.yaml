@@ -1,7 +1,7 @@
 # Radio stations on the left, speakers on the right: pick one station and any number of speakers, and play.
 # No words here: every name, label and hint is a key into translations/<language>.json, part "app".
 id: audio_controls
-version: 0.4.0
+version: 0.4.1
 # 0.39 for ui::takes_drag, 0.36 for ui::pager, 0.31 for wish() on a tile, 0.15 for options of kind entity.
 api: "0.39"
 icon: radio

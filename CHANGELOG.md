@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- The README and the hint in the editor say that a speaker must be in Music Assistant to be selected.
+
 ## 0.4.0
 - The speaker lists in the editor show Music Assistant's speakers only, so the same Sonos from another integration is no
   longer picked by mistake.
