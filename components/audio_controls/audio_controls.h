@@ -16,7 +16,7 @@ struct Job {
   enum Step : uint8_t { NONE, JOIN, PLAY } step = NONE;
   uint32_t due = 0;
   bool together = false;
-  int count = 0;
+  int count = 0, first = 0;  // the first ones are one system's and the rest another's: two groups, as they cannot join
   char speakers[MAX_SPEAKERS][64];
   char uri[80];
 };

@@ -11,8 +11,8 @@ screens of 7 inches and more, with Home Assistant's Music Assistant integration.
 3. In **Layout**, place the **Audio Controls** tile, best over a whole page (at least 3x3).
 4. Under **Stations**, type part of a name and pick from the list, up to 12. Radio stations saved in your Music
    Assistant library show under them by themselves.
-5. Under **Speaker 1** to **Speaker 8**, choose your speakers. A speaker can be in the list more than once: choose the one
-   Music Assistant made.
+5. Under **Speaker 1** to **Speaker 8**, choose your speakers. The list shows Music Assistant's players. Televisions it
+   knows are among them, and so are the media players of your Tessera screens, whose ids look the same.
 
 ## On the screen
 
@@ -30,8 +30,12 @@ screens of 7 inches and more, with Home Assistant's Music Assistant integration.
 
 - With more than five speakers, or more than five stations, that side changes to smaller keys, two beside each other,
   where the screen is wide enough for them. **All speakers** keeps the whole width at the top.
-- With **Play in sync** on, the picked speakers are grouped so they play as one. Speakers of different systems cannot
-  always join: one still silent after ten seconds gets the station by itself and may run a moment behind.
+- **Playing in sync.** With **Play in sync** on, the picked speakers are grouped and play one stream. Every speaker must be
+  Music Assistant's for that. Home Assistant often lists a Sonos twice, once from the Sonos integration and once from
+  Music Assistant: one that says **Not Music Assistant** under its name is the wrong one of the two. Choose the other in
+  the tile's settings.
+- A speaker that does not join is asked again after eight seconds, and gets the station by itself after sixteen. It may
+  run a moment behind then, and the large key says how many are not in sync.
 - The station's name under a speaker is the one this screen started. When something else is started straight after it from
   another app, the old name can stay until the speaker stops.
 - Home Assistant's answer with the saved stations has a size limit: about the first ten show.

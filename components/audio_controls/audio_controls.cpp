@@ -12,7 +12,8 @@ namespace ui = tessera::ui;
 static constexpr uint32_t ICON_CHECK = 0xF05E0, ICON_SPEAKER = 0xF04C3, ICON_SPEAKERS = 0xF0D38, ICON_STOP = 0xF04DB, ICON_DOWN = 0xF075E,
                           ICON_UP = 0xF075D;
 static constexpr uint32_t GROUP_MS = 2000;      // how long speakers get to leave or form a group
-static constexpr uint32_t ALONE_MS = 10000;     // a speaker still silent by then could not be grouped: it gets its own stream
+static constexpr uint32_t AGAIN_MS = 8000;      // a speaker not in the group by then is asked once more
+static constexpr uint32_t ALONE_MS = 16000;     // and one still silent by then gets its own stream
 static constexpr uint32_t GIVE_UP_MS = 25000;   // and by then the station did not start
 static constexpr uint32_t LIBRARY_MS = 600000;  // how often the saved stations are read again
 static constexpr int VOLUME_STEP = 5;
@@ -38,6 +39,11 @@ static void play(const char *speaker, const char *uri) {
   tessera::action("media_player.play_media", speaker, d.as<JsonVariantConst>());
 }
 
+// Asks `leader` to take the speakers into its group, where all of them play the same stream in step.
+static void join(const char *leader, const JsonDocument &members) {
+  if (members["group_members"].size()) tessera::action("media_player.join", leader, members.as<JsonVariantConst>());
+}
+
 struct Station {
   char name[52];
   char uri[80];
@@ -47,6 +53,7 @@ struct Speaker {
   char entity[64];
   char name[52];
   bool known, there, playing, chosen;
+  bool assistant;                  // it is Music Assistant's own, and not the same speaker as another integration has it
   int volume;                      // percent as shown, below 0 for none
   int told;                        // the same as Home Assistant last said it
   char group[MAX_SPEAKERS][64];    // the speakers it plays together with, itself among them; the first one leads
@@ -276,6 +283,7 @@ class RoomsTile : public tessera::Tile {
       s.told = a["volume_level"].is<float>() ? static_cast<int>(a["volume_level"].as<float>() * 100.0f + 0.5f) : -1;
       if (!held_ || s.told < 0) s.volume = s.told;
       plugin_->volume_heard(s.entity, s.told);
+      s.assistant = !(a["mass_player_type"] | std::string()).empty();
       s.grouped = 0;
       for (JsonVariantConst member : a["group_members"].as<JsonArrayConst>())
         if (s.grouped < MAX_SPEAKERS) copy(s.group[s.grouped++], sizeof(s.group[0]), member | "");
@@ -286,7 +294,7 @@ class RoomsTile : public tessera::Tile {
       seen_ = true;
       for (int i = 0; i < speakers_n_; ++i) speakers_[i].chosen = speakers_[i].there && (speakers_[i].playing || speakers_n_ == 1);
     }
-    if (starting_ && all_play()) starting_ = false;
+    if (starting_ && all_play() && (!together_ || !apart())) starting_ = false;
     paint();
   }
 
@@ -311,12 +319,25 @@ class RoomsTile : public tessera::Tile {
     const uint32_t passed = now - started_at_;
     bool some = false;
     for (int i = 0; i < speakers_n_; ++i) some |= speakers_[i].chosen && speakers_[i].playing;
+    if (together_ && !again_ && passed > AGAIN_MS) {
+      again_ = true;
+      // Whoever is not with its leader yet: a speaker that was busy when the group was made.
+      for (const bool kind : {true, false}) {
+        const Speaker *head = leader(kind);
+        if (!head) continue;
+        JsonDocument d;
+        JsonArray members = d["group_members"].to<JsonArray>();
+        for (int i = 0; i < speakers_n_; ++i)
+          if (alone(speakers_[i]) && speakers_[i].assistant == kind) members.add(std::string(speakers_[i].entity));
+        join(head->entity, d);
+      }
+    }
     if (passed > GIVE_UP_MS) {
       starting_ = false;
-      if (!some) failed_ = true, failed_at_ = now;
+      apart_ = some && together_ ? apart() : 0;
+      if (!some || apart_) failed_ = true, failed_at_ = now;
       paint();
     } else if (passed > ALONE_MS && some && !alone_) {
-      // Some play and some do not: those could not join the group (a television beside a Sonos).
       alone_ = true;
       for (int i = 0; i < speakers_n_; ++i)
         if (speakers_[i].chosen && speakers_[i].there && !speakers_[i].playing) play(speakers_[i].entity, started_uri_);
@@ -572,6 +593,43 @@ class RoomsTile : public tessera::Tile {
     for (int i = 0; i < speakers_n_; ++i) n += speakers_[i].chosen && speakers_[i].there;
     return n;
   }
+  // Whether the list holds Music Assistant's speakers and other ones: those cannot play in step.
+  bool mixed() const {
+    bool ours = false, others = false;
+    for (int i = 0; i < speakers_n_; ++i)
+      if (speakers_[i].there) (speakers_[i].assistant ? ours : others) = true;
+    return ours && others;
+  }
+  // The chosen speaker that leads its system's group: one that leads a group already, else the first.
+  const Speaker *leader(bool assistant) const {
+    const Speaker *first = nullptr;
+    for (int i = 0; i < speakers_n_; ++i) {
+      const Speaker &s = speakers_[i];
+      if (!s.chosen || !s.there || s.assistant != assistant) continue;
+      if (s.grouped > 1 && strcmp(s.group[0], s.entity) == 0) return &s;
+      if (!first) first = &s;
+    }
+    return first;
+  }
+  // A chosen speaker that is not in the group of its leader.
+  bool alone(const Speaker &s) const {
+    if (!s.chosen || !s.there) return false;
+    const Speaker *head = leader(s.assistant);
+    if (head == &s) return false;
+    for (int g = 0; g < head->grouped; ++g)
+      if (strcmp(head->group[g], s.entity) == 0) return false;
+    return true;
+  }
+  // How many chosen speakers do not play in step with the first.
+  int apart() const {
+    int n = 0, ours = 0, others = 0;
+    for (int i = 0; i < speakers_n_; ++i) {
+      if (!speakers_[i].chosen || !speakers_[i].there) continue;
+      ++(speakers_[i].assistant ? ours : others);
+      n += alone(speakers_[i]);
+    }
+    return n + (ours ? others : 0);
+  }
   bool all_play() const {
     for (int i = 0; i < speakers_n_; ++i)
       if (speakers_[i].chosen && speakers_[i].there && !speakers_[i].playing) return false;
@@ -604,9 +662,11 @@ class RoomsTile : public tessera::Tile {
         if (strcmp(l | "", entity) == 0) return;
       leaving.add(std::string(entity));
     };
-    for (int i = 0; i < speakers_n_; ++i) {
-      Speaker &s = speakers_[i];
-      if (!s.chosen || !s.there) continue;
+    for (int turn = 0; turn < 2 * speakers_n_; ++turn) {
+      Speaker &s = speakers_[turn % speakers_n_];
+      const bool ours = turn < speakers_n_;  // Music Assistant's first, then the others
+      if (!s.chosen || !s.there || s.assistant != ours) continue;
+      job.first += ours;
       copy(job.speakers[job.count++], sizeof(job.speakers[0]), s.entity);
       copy(s.station, sizeof(s.station), stations_[station_].name);
       bool strangers = false;
@@ -617,6 +677,11 @@ class RoomsTile : public tessera::Tile {
         for (int g = 0; g < s.grouped; ++g)
           if (!is_chosen(s.group[g])) leaves(s.group[g]);
     }
+    // Who leads goes first in its group.
+    for (const bool kind : {true, false})
+      if (const Speaker *head = leader(kind))
+        for (int k = kind ? 1 : job.first + 1; k < job.count; ++k)
+          if (strcmp(job.speakers[k], head->entity) == 0) std::swap(job.speakers[k], job.speakers[kind ? 0 : job.first]);
     const bool wait = leaving.size() > 0;
     act_on("media_player.unjoin", leave);
     job.step = job.together && job.count > 1 ? Job::JOIN : Job::PLAY;
@@ -625,7 +690,7 @@ class RoomsTile : public tessera::Tile {
     copy(started_uri_, sizeof(started_uri_), job.uri);
     started_at_ = millis();
     starting_ = true;
-    alone_ = failed_ = false;
+    alone_ = again_ = failed_ = false;
     paint();
   }
 
@@ -712,6 +777,7 @@ class RoomsTile : public tessera::Tile {
 
     right_.set_count(speakers_n_ + all_row());
     bool plays = false, level = false;
+    const bool mix = mixed();
     for (int i = 0; i < speakers_n_; ++i) {
       plays |= speakers_[i].chosen && speakers_[i].there && speakers_[i].playing;
       level |= speakers_[i].chosen && speakers_[i].there && speakers_[i].volume >= 0;
@@ -741,6 +807,7 @@ class RoomsTile : public tessera::Tile {
       std::string line = !s.known ? "" : !s.there ? plugin_->text("offline") : !s.playing ? plugin_->text("quiet")
                          : s.station[0] ? s.station : plugin_->text("playing");
       if (s.there && s.volume >= 0) line = std::to_string(s.volume) + "%  ·  " + line;
+      if (s.there && !s.assistant && together_ && mix) line = plugin_->text("other");  // why it will not play in step
       ui::set_text(r.line, line);
     }
 
@@ -752,7 +819,7 @@ class RoomsTile : public tessera::Tile {
     std::string words;
     if (!speakers_n_) words = plugin_->text("no_speakers");
     else if (!stations_n_) words = plugin_->text("no_stations");
-    else if (failed_) words = plugin_->text("failed");
+    else if (failed_) words = apart_ ? with_number(plugin_->text("apart"), apart_) : plugin_->text("failed");
     else if (starting_) words = plugin_->text("starting");
     else if (station_ < 0) words = plugin_->text("pick_station");
     else if (!n) words = plugin_->text("pick_speaker");
@@ -773,7 +840,8 @@ class RoomsTile : public tessera::Tile {
   int slot_[MAX_SPEAKERS]{};
   int stations_n_ = 0, picked_n_ = 0, speakers_n_ = 0, station_ = -1;
   bool together_ = true, library_ = true, small_ = false, seen_ = false;
-  bool starting_ = false, alone_ = false, failed_ = false, held_ = false, fresh_ = false;
+  int apart_ = 0;  // how many could not join, when that is what went wrong
+  bool starting_ = false, alone_ = false, again_ = false, failed_ = false, held_ = false, fresh_ = false;
   int down_ = -1;  // the row a finger is on
   uint32_t down_at_ = 0, held_at_ = 0, started_at_ = 0, failed_at_ = 0, asked_at_ = 0;
   char started_uri_[sizeof(Station::uri)] = "";
@@ -804,17 +872,21 @@ void AudioControls::on_interval(uint32_t now_ms) {
   if (resting_) resting_->rested(now_ms);
   if (job_.step == Job::NONE || static_cast<int32_t>(now_ms - job_.due) < 0) return;
   if (job_.step == Job::JOIN) {
-    JsonDocument d;
-    JsonArray members = d["group_members"].to<JsonArray>();
-    for (int i = 1; i < job_.count; ++i) members.add(std::string(job_.speakers[i]));
-    tessera::action("media_player.join", job_.speakers[0], d.as<JsonVariantConst>());
+    for (int i = 0; i < job_.count; ++i) {
+      if (i && i != job_.first) continue;
+      JsonDocument d;
+      JsonArray members = d["group_members"].to<JsonArray>();
+      for (int k = i + 1; k < (i < job_.first ? job_.first : job_.count); ++k) members.add(std::string(job_.speakers[k]));
+      join(job_.speakers[i], d);
+    }
     job_.step = Job::PLAY;
     job_.due = now_ms + GROUP_MS;
     return;
   }
   // In a group the first speaker plays for all of them; apart, each gets the station.
   job_.step = Job::NONE;
-  for (int i = 0; i < (job_.together ? 1 : job_.count); ++i) play(job_.speakers[i], job_.uri);
+  for (int i = 0; i < job_.count; ++i)
+    if (!job_.together || !i || i == job_.first) play(job_.speakers[i], job_.uri);
 }
 
 bool AudioControls::ask_library(RoomsTile *tile, const char *speaker) {

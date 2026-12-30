@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+- The speaker lists in the editor show Music Assistant's speakers only, so the same Sonos from another integration is no
+  longer picked by mistake.
+- Speakers play in sync more reliably: one that is not in the group after a few seconds is asked again before it gets a
+  stream of its own.
+- A speaker that is not Music Assistant's, in a list with ones that are, says so under its name. Those two kinds cannot
+  play in sync; before, they started apart without a word.
+- When speakers could not join, the large key says how many are not in sync.
+
 ## 0.3.0
 - A fourth key, Match volume, sets every speaker to the same volume: the average of what they have now.
 - Hold a speaker to set the volume of that one alone, with a bar to drag and keys for the last few percent.

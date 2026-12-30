@@ -8,8 +8,8 @@ tiles:
     then: [[0.71, 0.84], [0.15, 0.3], [0.8, 0.22]]
   - tile: rooms
     name: Many
-    # One volume, a station, one more speaker in the second column, play.
-    then: [[0.8, 0.84], [0.15, 0.22], [0.9, 0.46], [0.25, 0.84]]
+    # A station, one more speaker in the second column, play, then all: one of those is not Music Assistant's.
+    then: [[0.15, 0.22], [0.9, 0.46], [0.25, 0.84], [0.75, 0.22]]
     sizes: [full]
     options: { stations: [{ value: "960e57c5-0601-11e8-ae97-525438300000", label: "WBUR" }, { value: "960e57c5-0601-11e8-ae97-525438300001", label: "NHPR" }, { value: "960e57c5-0601-11e8-ae97-525438300002", label: "KEXP 90.3" }, { value: "960e57c5-0601-11e8-ae97-525438300003", label: "BBC Radio 2" }, { value: "960e57c5-0601-11e8-ae97-525438300004", label: "Jazz24" }, { value: "960e57c5-0601-11e8-ae97-525438300005", label: "Classic FM" }, { value: "960e57c5-0601-11e8-ae97-525438300006", label: "Radio Paradise Main Mix" }, { value: "960e57c5-0601-11e8-ae97-525438300007", label: "SomaFM Groove Salad" }, { value: "960e57c5-0601-11e8-ae97-525438300008", label: "WBUR 8" }, { value: "960e57c5-0601-11e8-ae97-525438300009", label: "NHPR 9" }, { value: "960e57c5-0601-11e8-ae97-525438300010", label: "KEXP 90.3 10" }, { value: "960e57c5-0601-11e8-ae97-525438300011", label: "BBC Radio 2 11" }], s1: media_player.kitchen, s2: media_player.family_room, s3: media_player.master_bedroom, s4: media_player.outdoors, s5: media_player.media_room_tv, s6: media_player.den, s7: media_player.office, s8: media_player.garage }
   - tile: rooms
@@ -36,15 +36,15 @@ tiles:
     name: New
     sizes: [full]
 states:
-  media_player.kitchen: { state: playing, attributes: { friendly_name: "Kitchen", volume_level: 0.65, group_members: [media_player.kitchen, media_player.family_room] } }
-  media_player.family_room: { state: playing, attributes: { friendly_name: "Family Room", volume_level: 0.45, group_members: [media_player.kitchen, media_player.family_room] } }
-  media_player.master_bedroom: { state: idle, attributes: { friendly_name: "Master Bedroom", volume_level: 0.33, group_members: [] } }
-  media_player.outdoors: { state: idle, attributes: { friendly_name: "Outdoors", volume_level: 0.22, group_members: [] } }
+  media_player.kitchen: { state: playing, attributes: { mass_player_type: player, friendly_name: "Kitchen", volume_level: 0.65, group_members: [media_player.kitchen, media_player.family_room] } }
+  media_player.family_room: { state: playing, attributes: { mass_player_type: player, friendly_name: "Family Room", volume_level: 0.45, group_members: [media_player.kitchen, media_player.family_room] } }
+  media_player.master_bedroom: { state: idle, attributes: { mass_player_type: player, friendly_name: "Master Bedroom", volume_level: 0.33, group_members: [] } }
+  media_player.outdoors: { state: idle, attributes: { mass_player_type: player, friendly_name: "Outdoors", volume_level: 0.22, group_members: [] } }
   media_player.media_room_tv: { state: idle, attributes: { friendly_name: "Media Room Television", volume_level: 1.0, group_members: [] } }
-  media_player.den: { state: unavailable, attributes: { friendly_name: "Den", volume_level: 0, group_members: [] } }
-  media_player.office: { state: idle, attributes: { friendly_name: "Office", volume_level: 0.3, group_members: [] } }
-  media_player.study: { state: idle, attributes: { friendly_name: "Study", volume_level: 0.3, group_members: [] } }
-  media_player.garage: { state: idle, attributes: { friendly_name: "Garage", volume_level: 0.3, group_members: [] } }
+  media_player.den: { state: unavailable, attributes: { mass_player_type: player, friendly_name: "Den", volume_level: 0, group_members: [] } }
+  media_player.office: { state: idle, attributes: { mass_player_type: player, friendly_name: "Office", volume_level: 0.3, group_members: [] } }
+  media_player.study: { state: idle, attributes: { mass_player_type: player, friendly_name: "Study", volume_level: 0.3, group_members: [] } }
+  media_player.garage: { state: idle, attributes: { mass_player_type: player, friendly_name: "Garage", volume_level: 0.3, group_members: [] } }
 commands:
   "call_service:media_player.browse_media":
     media_player.kitchen:
