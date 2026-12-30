@@ -20,9 +20,10 @@ screens of 7 inches and more, with Home Assistant's Music Assistant integration.
 |---|---|
 | A station | Picks it. Nothing changes yet. |
 | **All speakers** | Picks every speaker you added that is online, and plays the picked station there at once. Again: picks none (the music plays on). For a tile of only Sonos, add only your Sonos speakers. |
-| A speaker | Adds it or takes it off. |
+| A speaker | Adds it or takes it off. Hold it for half a second to set the volume of that speaker alone: drag the bar, or use − and + for 1 % at a time. Tap beside the popup to close it. |
 | **Play on ...** | Plays the station on the picked speakers. |
 | − and + | The volume of every picked speaker, 5 % at a time. |
+| **Match volume** | Sets every speaker that is online, picked or not, to one volume: the average of what they have now. |
 | Stop | Stops the picked speakers. One that plays along with speakers you did not pick leaves their group. |
 
 ## Good to know

@@ -8,6 +8,7 @@ static constexpr int MAX_STATIONS = 24;  // the ones picked in the editor and Mu
 static constexpr int MAX_SPEAKERS = 8;   // the options s1 to s8 of the manifest
 
 class RoomsTile;
+class VolumePopup;
 
 // One "play this there": free the speakers from groups they should leave, group the chosen ones, then start the station.
 // It lives in the plugin and not in the tile, so turning the page halfway does not leave it half done.
@@ -32,6 +33,12 @@ class AudioControls : public Component, public tessera::Plugin {
   // The stations saved in Music Assistant, as that speaker's own library lists them. The answer goes to `tile`.
   bool ask_library(RoomsTile *tile, const char *speaker);
   void forget(RoomsTile *tile);
+  // The tile with a finger resting on a speaker, to hear when that has become a hold; nullptr for none.
+  void rests(RoomsTile *tile) { resting_ = tile; }
+  // One speaker's volume, in a popup over the page.
+  void show_volume(const char *speaker, const char *name, int volume);
+  void volume_heard(const char *speaker, int volume);
+  VolumePopup *popup = nullptr;
 
  private:
   struct Ask {
@@ -40,6 +47,7 @@ class AudioControls : public Component, public tessera::Plugin {
   };
   Job job_;
   Ask asks_[4];
+  RoomsTile *resting_ = nullptr;
 };
 
 }  // namespace esphome::audio_controls

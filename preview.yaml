@@ -4,12 +4,12 @@ tiles:
     name: Home
     sizes: [full]
     options: { stations: [{ value: "960e57c5-0601-11e8-ae97-525438300000", label: "WBUR" }, { value: "960e57c5-0601-11e8-ae97-525438300001", label: "NHPR" }, { value: "960e57c5-0601-11e8-ae97-525438300002", label: "KEXP 90.3" }, { value: "960e57c5-0601-11e8-ae97-525438300003", label: "BBC Radio 2" }, { value: "960e57c5-0601-11e8-ae97-525438300004", label: "Jazz24" }, { value: "960e57c5-0601-11e8-ae97-525438300005", label: "Classic FM" }, { value: "960e57c5-0601-11e8-ae97-525438300006", label: "Radio Paradise Main Mix" }, { value: "960e57c5-0601-11e8-ae97-525438300007", label: "SomaFM Groove Salad" }], s1: media_player.kitchen, s2: media_player.family_room, s3: media_player.master_bedroom, s4: media_player.outdoors }
-    # A station, then all speakers: it plays there at once.
-    then: [[0.15, 0.3], [0.8, 0.22]]
+    # Louder, a station, then all speakers: it plays there at once.
+    then: [[0.71, 0.84], [0.15, 0.3], [0.8, 0.22]]
   - tile: rooms
     name: Many
-    # A station, louder, one more speaker in the second column, play.
-    then: [[0.15, 0.22], [0.77, 0.84], [0.9, 0.46], [0.25, 0.84]]
+    # One volume, a station, one more speaker in the second column, play.
+    then: [[0.8, 0.84], [0.15, 0.22], [0.9, 0.46], [0.25, 0.84]]
     sizes: [full]
     options: { stations: [{ value: "960e57c5-0601-11e8-ae97-525438300000", label: "WBUR" }, { value: "960e57c5-0601-11e8-ae97-525438300001", label: "NHPR" }, { value: "960e57c5-0601-11e8-ae97-525438300002", label: "KEXP 90.3" }, { value: "960e57c5-0601-11e8-ae97-525438300003", label: "BBC Radio 2" }, { value: "960e57c5-0601-11e8-ae97-525438300004", label: "Jazz24" }, { value: "960e57c5-0601-11e8-ae97-525438300005", label: "Classic FM" }, { value: "960e57c5-0601-11e8-ae97-525438300006", label: "Radio Paradise Main Mix" }, { value: "960e57c5-0601-11e8-ae97-525438300007", label: "SomaFM Groove Salad" }, { value: "960e57c5-0601-11e8-ae97-525438300008", label: "WBUR 8" }, { value: "960e57c5-0601-11e8-ae97-525438300009", label: "NHPR 9" }, { value: "960e57c5-0601-11e8-ae97-525438300010", label: "KEXP 90.3 10" }, { value: "960e57c5-0601-11e8-ae97-525438300011", label: "BBC Radio 2 11" }], s1: media_player.kitchen, s2: media_player.family_room, s3: media_player.master_bedroom, s4: media_player.outdoors, s5: media_player.media_room_tv, s6: media_player.den, s7: media_player.office, s8: media_player.garage }
   - tile: rooms
@@ -18,8 +18,14 @@ tiles:
     options: { stations: [{ value: "960e57c5-0601-11e8-ae97-525438300000", label: "WBUR" }, { value: "960e57c5-0601-11e8-ae97-525438300001", label: "NHPR" }, { value: "960e57c5-0601-11e8-ae97-525438300002", label: "KEXP 90.3" }, { value: "960e57c5-0601-11e8-ae97-525438300003", label: "BBC Radio 2" }, { value: "960e57c5-0601-11e8-ae97-525438300004", label: "Jazz24" }, { value: "960e57c5-0601-11e8-ae97-525438300005", label: "Classic FM" }, { value: "960e57c5-0601-11e8-ae97-525438300006", label: "Radio Paradise Main Mix" }, { value: "960e57c5-0601-11e8-ae97-525438300007", label: "SomaFM Groove Salad" }], s1: media_player.kitchen, s2: media_player.family_room, s3: media_player.master_bedroom, s4: media_player.outdoors, s5: media_player.office }
   - tile: rooms
     name: Seven
-    # A station, all speakers, then stop.
-    then: [[0.15, 0.22], [0.75, 0.22], [0.91, 0.84]]
+    # All speakers, louder, one volume, stop.
+    then: [[0.75, 0.22], [0.67, 0.84], [0.8, 0.84], [0.93, 0.84]]
+    sizes: [full]
+    options: { stations: [{ value: "960e57c5-0601-11e8-ae97-525438300000", label: "WBUR" }, { value: "960e57c5-0601-11e8-ae97-525438300001", label: "NHPR" }, { value: "960e57c5-0601-11e8-ae97-525438300002", label: "KEXP 90.3" }, { value: "960e57c5-0601-11e8-ae97-525438300003", label: "BBC Radio 2" }, { value: "960e57c5-0601-11e8-ae97-525438300004", label: "Jazz24" }, { value: "960e57c5-0601-11e8-ae97-525438300005", label: "Classic FM" }, { value: "960e57c5-0601-11e8-ae97-525438300006", label: "Radio Paradise Main Mix" }, { value: "960e57c5-0601-11e8-ae97-525438300007", label: "SomaFM Groove Salad" }], s1: media_player.kitchen, s2: media_player.family_room, s3: media_player.master_bedroom, s4: media_player.outdoors, s5: media_player.office, s6: media_player.garage, s7: media_player.study }
+  - tile: rooms
+    name: Hold
+    # A finger that rests on a speaker: its own volume.
+    drag: [[0.65, 0.32], [0.65, 0.32]]
     sizes: [full]
     options: { stations: [{ value: "960e57c5-0601-11e8-ae97-525438300000", label: "WBUR" }, { value: "960e57c5-0601-11e8-ae97-525438300001", label: "NHPR" }, { value: "960e57c5-0601-11e8-ae97-525438300002", label: "KEXP 90.3" }, { value: "960e57c5-0601-11e8-ae97-525438300003", label: "BBC Radio 2" }, { value: "960e57c5-0601-11e8-ae97-525438300004", label: "Jazz24" }, { value: "960e57c5-0601-11e8-ae97-525438300005", label: "Classic FM" }, { value: "960e57c5-0601-11e8-ae97-525438300006", label: "Radio Paradise Main Mix" }, { value: "960e57c5-0601-11e8-ae97-525438300007", label: "SomaFM Groove Salad" }], s1: media_player.kitchen, s2: media_player.family_room, s3: media_player.master_bedroom, s4: media_player.outdoors, s5: media_player.office, s6: media_player.garage, s7: media_player.study }
   - tile: rooms
