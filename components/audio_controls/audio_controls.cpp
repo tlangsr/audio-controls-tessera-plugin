@@ -45,7 +45,6 @@ struct Speaker {
   char entity[64];
   char name[52];
   bool known, there, playing, chosen;
-  bool sonos;                      // Music Assistant's queue of a Sonos is named RINCON_...; kept once seen
   float volume;                    // 0 to 1, below 0 for none
   char group[MAX_SPEAKERS][64];    // the speakers it plays together with, itself among them; the first one leads
   int grouped;
@@ -82,7 +81,7 @@ class RoomsTile : public tessera::Tile {
     // Two columns, stations and speakers, each with its keys at the foot: play under the one, volume and stop under
     // the other.
     const int w = c.width, h = c.height, gutter = ui::mm(4), gap = ui::mm(1) + ui::px(2);
-    const int left_w = (w - gutter) * (w < ui::mm(110) ? 48 : 56) / 100, right_x = left_w + gutter, right_w = w - right_x;
+    const int left_w = (w - gutter) * (w < ui::mm(110) ? 48 : speakers_n_ > List::ROOMY ? 50 : 56) / 100, right_x = left_w + gutter, right_w = w - right_x;
     const int title_h = ui::line_height(Font::TITLE), key_h = ui::mm(10);
     const int top = title_h + ui::mm(2), foot = h - key_h, room = foot - ui::mm(3) - top;
 
@@ -101,8 +100,8 @@ class RoomsTile : public tessera::Tile {
     lv_obj_set_width(title, right_w);
     ui::set_text(title, plugin_->text("speakers"));
 
-    left_.make(c.parent, 0, top, left_w, room, left_w >= ui::mm(58) ? 2 : 1, false);
-    right_.make(c.parent, right_x, top, right_w, room, 1, true);
+    left_.make(c.parent, 0, top, left_w, room, left_w >= ui::mm(58) ? 2 : 1, false, false);
+    right_.make(c.parent, right_x, top, right_w, room, right_w >= ui::mm(56) ? 2 : 1, true, all_row());
 
     play_.make(c.parent, 0, foot, left_w, key_h, Font::BODY_LARGE);
     const int third = (right_w - 2 * gap) / 3;
@@ -130,7 +129,6 @@ class RoomsTile : public tessera::Tile {
       copy(s.name, sizeof(s.name), e["name"] | s.entity);
       JsonObjectConst a = e["attributes"];
       s.volume = a["volume_level"].is<float>() ? a["volume_level"].as<float>() : -1.0f;
-      s.sonos |= strncmp(a["active_queue"] | "", "RINCON_", 7) == 0;
       s.grouped = 0;
       for (JsonVariantConst member : a["group_members"].as<JsonArrayConst>())
         if (s.grouped < MAX_SPEAKERS) copy(s.group[s.grouped++], sizeof(s.group[0]), member | "");
@@ -198,7 +196,7 @@ class RoomsTile : public tessera::Tile {
     i = right_.hit(p);
     if (i >= 0) {
       if (all_row() && i == 0) {
-        // Exactly every Sonos, and the picked station plays there at once; none when they are chosen already.
+        // Every speaker that is online, and the picked station plays there at once; none when they are chosen already.
         const bool on = !all_chosen();
         for (int k = 0; k < speakers_n_; ++k) speakers_[k].chosen = on && of_all(speakers_[k]);
         if (on && station_ >= 0) return start();
@@ -255,21 +253,22 @@ class RoomsTile : public tessera::Tile {
 
   // One row of a column: its block, a name, and for a speaker an icon and a quiet line.
   struct Row {
-    int x = 0, y = 0;
+    int x = 0, y = 0, w = 0;
     lv_obj_t *back{}, *icon{}, *name{}, *line{};
   };
 
   // A column of rows, with the screen's own pager under it when there are more than fit.
   struct List {
     static constexpr int MAX_ROWS = 16;
+    static constexpr int ROOMY = 5;  // more things than this get the smaller keys, two beside each other
     lv_obj_t *parent{}, *pager{};
     int x = 0, y = 0, w = 0, h = 0, most_columns = 1, columns = 0, row_w = 0, row_h = 0, fits = 0, page = 0, count = -1;
-    bool two_lines = false;
+    bool two_lines = false, head = false, wide = false;  // the first thing is a head; it has a line of its own now
     Row rows[MAX_ROWS];
     int made = 0;
 
-    void make(lv_obj_t *p, int x_, int y_, int w_, int h_, int columns_, bool two) {
-      parent = p, x = x_, y = y_, w = w_, h = h_, most_columns = columns_, two_lines = two;
+    void make(lv_obj_t *p, int x_, int y_, int w_, int h_, int columns_, bool two, bool head_) {
+      parent = p, x = x_, y = y_, w = w_, h = h_, most_columns = columns_, two_lines = two, head = head_;
       pager = ui::pager(parent);
       lv_obj_set_size(pager, w, ui::mm(8));
       lv_obj_set_pos(pager, x, y + h - ui::mm(8));
@@ -281,12 +280,13 @@ class RoomsTile : public tessera::Tile {
         const int gap = ui::mm(1) + ui::px(2);
         const int least = std::max<int>(ui::mm(8), two_lines ? ui::line_height(Font::BODY_LARGE) + ui::line_height(Font::BODY) + ui::px(4) : 0);
         const auto in = [&](int room) { return std::max(1, (room + gap) / (least + gap)); };
-        columns = n > in(h) ? most_columns : 1;
+        columns = n - head > ROOMY || n > in(h) ? most_columns : 1;
         const bool paged = n > in(h) * columns;
+        wide = head && columns > 1 && 1 + (n - 1 + columns - 1) / columns <= in(h);
         const int room = paged ? h - ui::mm(9) : h;
         const int down = std::min(in(room), MAX_ROWS / columns);
         fits = down * columns;
-        const int used = paged ? down : std::max(1, (n + columns - 1) / columns);
+        const int used = paged ? down : std::max(1, (n + wide * (columns - 1) + columns - 1) / columns);
         row_h = std::clamp((room - (used - 1) * gap) / used, least, std::max<int>(least, ui::mm(13)));
         row_w = (w - (columns - 1) * gap) / columns;
         for (int i = 0; i < std::min(fits, n); ++i) place(i, gap);
@@ -308,23 +308,26 @@ class RoomsTile : public tessera::Tile {
         }
         made = i + 1;
       }
-      r.x = x + (i % columns) * (row_w + gap);
-      r.y = y + (i / columns) * (row_h + gap);
+      const int cell = wide && i ? i + columns - 1 : i;
+      r.w = wide && !i ? w : row_w;
+      r.x = x + (cell % columns) * (row_w + gap);
+      r.y = y + (cell / columns) * (row_h + gap);
       lv_obj_set_pos(r.back, r.x, r.y);
-      lv_obj_set_size(r.back, row_w, row_h);
-      const int air = ui::mm(2) + ui::px(3), name_h = ui::line_height(Font::BODY_LARGE);
+      lv_obj_set_size(r.back, r.w, row_h);
+      const bool tight = two_lines && columns > 1;
+      const int air = tight ? ui::mm(1) + ui::px(4) : ui::mm(2) + ui::px(3), name_h = ui::line_height(Font::BODY_LARGE);
       if (!two_lines) {
         lv_obj_set_pos(r.name, air, (row_h - name_h) / 2);
         lv_obj_set_width(r.name, row_w - 2 * air);
         return;
       }
-      const int icon = ui::line_height(Font::ICON_SMALL), text_x = air + icon + ui::mm(2);
+      const int icon = ui::line_height(Font::ICON_SMALL), text_x = air + icon + ui::mm(tight ? 1 : 2);
       const int line_h = ui::line_height(Font::BODY), text_y = (row_h - name_h - line_h) / 2;
       lv_obj_set_pos(r.icon, air, (row_h - icon) / 2);
       lv_obj_set_pos(r.name, text_x, text_y);
-      lv_obj_set_width(r.name, row_w - text_x - air);
+      lv_obj_set_width(r.name, r.w - text_x - air);
       lv_obj_set_pos(r.line, text_x, text_y + name_h);
-      lv_obj_set_width(r.line, row_w - text_x - air);
+      lv_obj_set_width(r.line, r.w - text_x - air);
     }
     static void hidden(Row &r, bool on) {
       if (on) lv_obj_add_flag(r.back, LV_OBJ_FLAG_HIDDEN);
@@ -340,7 +343,7 @@ class RoomsTile : public tessera::Tile {
     int hit(const tessera::Point &p) const {
       for (int i = 0; i < std::min(made, fits); ++i) {
         const int thing = page * fits + i;
-        if (thing < count && p.x >= rows[i].x && p.x < rows[i].x + row_w && p.y >= rows[i].y && p.y < rows[i].y + row_h) return thing;
+        if (thing < count && p.x >= rows[i].x && p.x < rows[i].x + rows[i].w && p.y >= rows[i].y && p.y < rows[i].y + row_h) return thing;
       }
       return -1;
     }
@@ -352,15 +355,8 @@ class RoomsTile : public tessera::Tile {
 
   // The first row of the speakers is all of them, when there is more than one.
   int all_row() const { return speakers_n_ > 1 ? 1 : 0; }
-  // What "All speakers" means: every Sonos that is online. In a home without one, every speaker.
-  bool of_all(const Speaker &s) const {
-    return s.there && (s.sonos || !sonos());
-  }
-  bool sonos() const {
-    for (int i = 0; i < speakers_n_; ++i)
-      if (speakers_[i].sonos) return true;
-    return false;
-  }
+  // What "All speakers" means: every one in the list that is online.
+  bool of_all(const Speaker &s) const { return s.there; }
   int present() const {
     int n = 0;
     for (int i = 0; i < speakers_n_; ++i) n += of_all(speakers_[i]);
@@ -500,7 +496,7 @@ class RoomsTile : public tessera::Tile {
       if (all) {
         ui::set_font(r.name, Font::BODY_LARGE);
         ui::set_text(r.name, plugin_->text("all"));
-        ui::set_text(r.line, with_number(plugin_->text(sonos() ? "every_sonos" : "online"), present()));
+        ui::set_text(r.line, with_number(plugin_->text("online"), present()));
         continue;
       }
       const char *name = s.name[0] ? s.name : s.entity;

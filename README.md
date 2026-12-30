@@ -19,7 +19,7 @@ screens of 7 inches and more, with Home Assistant's Music Assistant integration.
 | Part | What it does |
 |---|---|
 | A station | Picks it. Nothing changes yet. |
-| **All speakers** | Picks every Sonos that is online and nothing else, and plays the picked station there at once. Again: picks none (the music plays on). In a home without Sonos it means every speaker. |
+| **All speakers** | Picks every speaker you added that is online, and plays the picked station there at once. Again: picks none (the music plays on). For a tile of only Sonos, add only your Sonos speakers. |
 | A speaker | Adds it or takes it off. |
 | **Play on ...** | Plays the station on the picked speakers. |
 | − and + | The volume of every picked speaker, 5 % at a time. |
@@ -27,6 +27,8 @@ screens of 7 inches and more, with Home Assistant's Music Assistant integration.
 
 ## Good to know
 
+- With more than five speakers, or more than five stations, that side changes to smaller keys, two beside each other,
+  where the screen is wide enough for them. **All speakers** keeps the whole width at the top.
 - With **Play in sync** on, the picked speakers are grouped so they play as one. Speakers of different systems cannot
   always join: one still silent after ten seconds gets the station by itself and may run a moment behind.
 - The station's name under a speaker is the one this screen started. When something else is started straight after it from
